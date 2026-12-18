@@ -884,6 +884,7 @@ func ownJobs(root string, lds map[string]any) bool {
 func jobCmd(args []string) (result error) {
 	fl := flag.NewFlagSet("job", flag.ExitOnError)
 	root := fl.String("root", "", "the root")
+	storeTest := fl.Bool("store-test", false, "restore the experimental Store jobs on demand")
 	packages := fl.Bool("packages", false, "register the launch daemons of the rootless bootstrap's packages")
 	fl.Parse(args)
 	if *root == "" || fl.NArg() != 0 {
@@ -950,6 +951,17 @@ func jobCmd(args []string) (result error) {
 		fmt.Fprintf(os.Stderr, "fwprep: cannot list the packages' IOKit services: %v\n", err)
 		if !*packages {
 			packagesErr = errors.Join(packagesErr, fmt.Errorf("the packages' IOKit services are still listed: %w", err))
+		}
+	}
+	// The catalog experiment uses the same reversible job reconciliation as
+	// package services. The next stock boot drops these extra jobs. The other
+	// account labels from PR 2294 already run on demand on this base.
+	if *storeTest && !isWatch(*root) && err == nil {
+		for _, label := range []string{
+			"com.apple.fairplayd.H2", "com.apple.fairplayd.A2",
+			"com.apple.amsengagementd", "com.apple.devicecheckd", "com.apple.ind",
+		} {
+			restored[label] = true
 		}
 	}
 	if len(restored) == 0 {

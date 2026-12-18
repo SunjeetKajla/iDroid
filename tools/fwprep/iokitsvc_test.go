@@ -114,6 +114,14 @@ func TestSyncPackageServices(t *testing.T) {
 // A service brings back the firmware's jobs that are disabled for want of it, and only
 // those; without packages they are disabled again.
 func TestPackageServiceRestoresJobs(t *testing.T) {
+	testServiceJobRestoration(t, "-packages")
+}
+
+func TestStoreJobsWithoutPackages(t *testing.T) {
+	testServiceJobRestoration(t, "-store-test")
+}
+
+func testServiceJobRestoration(t *testing.T, option string) {
 	root := t.TempDir()
 	xpc := filepath.Join(root, "System/Library/xpc")
 	manifests := filepath.Join(root, "private/var/jb/Library/idroid/IOKitServices")
@@ -173,7 +181,7 @@ func TestPackageServiceRestoresJobs(t *testing.T) {
 	// The first run keeps the firmware's cache as .orig and prunes it; the service's job is
 	// back in it, to be started by its Mach service, and no longer overridden as disabled.
 	for range 2 {
-		if err := jobCmd([]string{"-root", root, "-packages"}); err != nil {
+		if err := jobCmd([]string{"-root", root, option}); err != nil {
 			t.Fatal(err)
 		}
 		lds := jobs()
